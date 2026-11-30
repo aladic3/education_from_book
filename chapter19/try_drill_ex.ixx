@@ -9,6 +9,7 @@ module;
 #include <iomanip>
 #include <iostream>
 #include <ranges>
+#include <set>
 #include <vector>
 
 export module chapter19;
@@ -271,6 +272,9 @@ export struct Document {
   /// count sequence of consecutive alphabetic characters
   int count_alfa_words();
 
+  /// count sequence of user-defined whitespace characters
+  int count_custom_whitespace_words(std::set<char>&& custom_ws);
+
   void push_back(char ch);
   void insert(char ch, document_iterator left);
   void add_chapter(document_iterator lhs);
@@ -326,6 +330,7 @@ void ex6();
 void ex7();
 void ex8();
 void ex9();
+void ex10();
 
 decltype(auto) get_lexico_last_str(const std::vector<std::string>& vec);
 

@@ -89,6 +89,19 @@ decltype(auto) get_lexico_last_str(const std::vector<std::string>& vec) {
   return *result;
 }
 
+void ex10() {
+  const auto path =std::filesystem::path(PROJECT_SOURCE_DIR)
+/ "data" / "document.txt";
+
+  ch18::ex::File_handle file_handle {path};
+  ch19::document::Document document;
+  *file_handle.get_file() >> document;
+
+  std::cout << "Count all words: " << document.count_all_words() << '\n';
+  std::cout << "Count alpha words: " << document.count_alfa_words() << '\n';
+  std::cout << "Count user-def whitespace words: "
+  << document.count_custom_whitespace_words({'\n',' ', '\t', 'i'});
+}
 
 void ex9() {
   const auto path =std::filesystem::path(PROJECT_SOURCE_DIR)

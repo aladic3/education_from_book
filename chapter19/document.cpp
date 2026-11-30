@@ -6,7 +6,7 @@
 //
 module;
 #include <iostream>
-
+#include <set>
 
 module chapter19;
 import chapter18;
@@ -51,6 +51,24 @@ int Document::count_alfa_words() {
   }
 
   return result;
+}
+
+int Document::count_custom_whitespace_words(
+    std::set<char>&&  custom_ws) {
+  int result = 0;
+  bool space = true;
+  for (auto ch : *this) {
+    if (space && !custom_ws.contains(ch)) {
+      ++result;
+      space=false;
+      continue;
+    }
+
+    if (custom_ws.contains(ch)) space=true;
+  }
+
+  return result;
+
 }
 
 Document::Concatenation_info::Concatenation_info(char *p_new_line,
@@ -220,8 +238,10 @@ document_iterator& document_iterator::next_line() {
 
 document_iterator &document_iterator::operator++() {
   if (++pos; pos == local_line_iterator.operator*().end()) {
-    ++local_line_iterator;
-    pos = local_line_iterator.operator*().begin();
+    do {
+      ++local_line_iterator;
+      pos = local_line_iterator.operator*().begin();
+    } while ((*local_line_iterator).size() == 0);
   }
 
   return *this;
