@@ -89,6 +89,49 @@ decltype(auto) get_lexico_last_str(const std::vector<std::string>& vec) {
   return *result;
 }
 
+
+std::vector<double> copy_lst_vec(const std::list<int> &lst) {
+  std::vector<double> res (lst.begin(), lst.end());
+  return res;
+}
+
+std::vector<double> get_sorted_increasing(std::vector<double> vec) {
+  std::qsort(
+    vec.data(),
+    vec.size(),
+    sizeof(decltype(vec)::value_type),
+    [](const void * x, const void *y) {
+      const double arg1 = *static_cast<const double*>(x);
+      const double arg2 = *static_cast<const double*>(y);
+
+      auto res = arg1 <=> arg2;
+
+      if (res < 0)
+        return -1;
+
+      if (res > 0)
+        return 1;
+
+      return 0;
+    }
+    );
+
+  return vec;
+}
+
+void ex11() {
+  std::list<int> lst {1,0,-10,12, 33, -1212};
+  auto vec = copy_lst_vec(lst);
+  auto sorted_vec = get_sorted_increasing(vec);
+
+
+
+  for (const auto& el: sorted_vec ) {
+    std::cout << el << ' ';
+  }
+
+}
+
 void ex10() {
   const auto path =std::filesystem::path(PROJECT_SOURCE_DIR)
 / "data" / "document.txt";

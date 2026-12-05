@@ -8,6 +8,7 @@ module;
 #include <functional>
 #include <iomanip>
 #include <iostream>
+#include <list>
 #include <ranges>
 #include <set>
 #include <vector>
@@ -331,6 +332,10 @@ void ex7();
 void ex8();
 void ex9();
 void ex10();
+void ex11();
+
+std::vector<double> copy_lst_vec(const std::list<int>& lst);
+std::vector<double> get_sorted_increasing(std::vector<double> vec);
 
 decltype(auto) get_lexico_last_str(const std::vector<std::string>& vec);
 
