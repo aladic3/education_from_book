@@ -119,6 +119,14 @@ std::vector<double> get_sorted_increasing(std::vector<double> vec) {
   return vec;
 }
 
+
+void ex12() {
+  list::List lst {1, 2 ,3, 2323, 5000 ,1, 0};
+
+  auto res = high(lst.begin(), lst.end());//high_v2(lst.begin(), lst.end());
+  std::cout << res.operator*();
+}
+
 void ex11() {
   std::list<int> lst {1,0,-10,12, 33, -1212};
   auto vec = copy_lst_vec(lst);

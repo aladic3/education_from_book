@@ -8,7 +8,7 @@ import chapter19;
 int main() {
 
     try {
-        ch19::ex::ex11();
+        ch19::ex::ex12();
         //uml_relationships::association::test();
     }
     catch (std::exception& err) {

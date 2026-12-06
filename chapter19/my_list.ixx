@@ -102,6 +102,7 @@ struct List<T>::iterator {
   iterator& operator--(){link = link->prev(); return *this;}
   iterator operator++(int a){auto old = link; link = link->next(); return old;}
   iterator operator--(int a){auto old = link; link = link->prev(); return old;}
+  iterator& operator+(int a){ for (int i = 0; i < a; ++ i) this->operator++(); return *this;}
 
   Link<value_type>* get_link() {return link;}
 private:
