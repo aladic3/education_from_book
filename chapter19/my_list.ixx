@@ -81,6 +81,48 @@ private:
 };
 
 template<typename T>
+struct List_v2 {
+  using iterator = List<T>::iterator;
+  using value_type = T;
+  using difference_type = std::ptrdiff_t;
+  using reference = T&;
+  using pointer = T*;
+  using iterator_category = std::forward_iterator_tag;
+
+
+  List_v2();
+  List_v2(std::initializer_list<value_type> lst);
+  ~List_v2();
+
+  void pop_back();
+  void pop_front();
+
+  reference front();
+  reference back();
+
+  iterator erase(iterator);
+
+  iterator push_back(T&&);
+  //iterator push_back(const reference);
+
+  iterator push_front(T&&);
+  //iterator push_front(const reference);
+
+  iterator insert(T&&, iterator prev);
+  //iterator insert(const reference, iterator prev);
+
+
+  iterator begin();
+  //iterator end();
+
+  iterator begin() const;
+  iterator end() const;
+
+private:
+  Link<value_type>* first;
+};
+
+template<typename T>
 struct List<T>::iterator {
   using value_type = T;
   using difference_type = std::ptrdiff_t;
@@ -201,6 +243,72 @@ template <typename T> typename List<T>::iterator List<T>::begin() const {
 }
 template <typename T>  typename List<T>::iterator List<T>::end() const {
   return this->last;
+}
+
+template <typename T> List_v2<T>::List_v2(): first(nullptr) {}
+
+template <typename T>
+List_v2<T>::List_v2(std::initializer_list<value_type> lst) : List_v2() {
+  for (const T& el : lst) {
+    push_back(el);
+  }
+}
+
+template <typename T> List_v2<T>::~List_v2() {
+  Link<T>* temp = this->first;
+  for (Link<T>* current = temp; current != nullptr; current = temp) {
+    temp = temp->next();
+    delete current;
+  }
+}
+
+template <typename T> void List_v2<T>::pop_back() {}
+
+template <typename T> void List_v2<T>::pop_front() {}
+
+template <typename T> typename List_v2<T>::reference List_v2<T>::front() {}
+
+template <typename T> typename List_v2<T>::reference List_v2<T>::back() {}
+
+template <typename T>
+typename List_v2<T>::iterator List_v2<T>::erase(iterator) {}
+
+template <typename T>
+typename List_v2<T>::iterator List_v2<T>::push_back(T && el) {
+  if (begin() == end()) {
+    first = new Link<T>(el);
+    return first;
+  }
+
+  Link<T>* node = begin();
+  for (; node->next() != end(); node = node->next()) {}
+  auto* new_node = new Link<T>(el,node);
+  node->set_next(new_node);
+
+  return new_node;
+}
+
+
+
+template <typename T>
+typename List_v2<T>::iterator List_v2<T>::push_front(T &&) {}
+
+
+template <typename T>
+typename List_v2<T>::iterator List_v2<T>::insert(T &&, iterator prev) {}
+
+
+
+template <typename T> typename List_v2<T>::iterator List_v2<T>::begin() {
+  return this->first;
+}
+
+template <typename T> typename List_v2<T>::iterator List_v2<T>::begin() const {
+  return this->first;
+}
+
+template <typename T> typename List_v2<T>::iterator List_v2<T>::end() const {
+  return {nullptr};
 }
 
 template <typename T>
