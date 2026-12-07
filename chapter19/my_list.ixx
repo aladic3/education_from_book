@@ -262,16 +262,37 @@ template <typename T> List_v2<T>::~List_v2() {
   }
 }
 
-template <typename T> void List_v2<T>::pop_back() {}
+template <typename T> void List_v2<T>::pop_back() {
+  iterator it = begin();
+  for (;it.get_link()->next() != end(); ++it){}
 
-template <typename T> void List_v2<T>::pop_front() {}
+  delete it.get_link()->erase();
+}
 
-template <typename T> typename List_v2<T>::reference List_v2<T>::front() {}
+template <typename T> void List_v2<T>::pop_front() {
+  delete this->begin().get_link()->erase();
+}
 
-template <typename T> typename List_v2<T>::reference List_v2<T>::back() {}
+template <typename T> typename List_v2<T>::reference List_v2<T>::front() {
+  return begin().operator*();
+}
+
+template <typename T> typename List_v2<T>::reference List_v2<T>::back() {
+  iterator it = begin();
+  for (;it.get_link()->next() != end(); ++it){}
+
+  return  it.get_link();
+}
 
 template <typename T>
-typename List_v2<T>::iterator List_v2<T>::erase(iterator) {}
+typename List_v2<T>::iterator List_v2<T>::erase(iterator iter) {
+  iterator res = begin();
+  for (; res != end(); ++res) {
+    if (res == iter) break;
+  }
+
+  return res == end() ? res : res.get_link()->erase();
+}
 
 template <typename T>
 typename List_v2<T>::iterator List_v2<T>::push_back(T && el) {
@@ -291,7 +312,9 @@ typename List_v2<T>::iterator List_v2<T>::push_back(T && el) {
 
 
 template <typename T>
-typename List_v2<T>::iterator List_v2<T>::push_front(T &&) {}
+typename List_v2<T>::iterator List_v2<T>::push_front(T &&) {
+
+}
 
 
 template <typename T>
