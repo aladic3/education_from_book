@@ -334,6 +334,7 @@ void ex9();
 void ex10();
 void ex11();
 void ex12();
+void ex13();
 
 std::vector<double> copy_lst_vec(const std::list<int>& lst);
 std::vector<double> get_sorted_increasing(std::vector<double> vec);

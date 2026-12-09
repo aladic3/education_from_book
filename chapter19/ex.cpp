@@ -120,6 +120,23 @@ std::vector<double> get_sorted_increasing(std::vector<double> vec) {
 }
 
 
+void ex13() {
+  list::List_v2<int> lst;
+
+  lst.push_front(3);
+  lst.push_back(1);
+  lst.push_back(33);
+  auto el = lst.insert(13, lst.begin()+1);
+
+  delete lst.erase(el).get_link();
+  lst.pop_back();
+  lst.pop_front();
+  lst.pop_front();
+  lst.pop_front();
+
+
+}
+
 void ex12() {
   list::List lst {1, 2 ,3, 2323, 5000 ,1, 0};
 

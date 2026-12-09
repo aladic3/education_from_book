@@ -13,11 +13,11 @@ struct Link {
   Link(T&& el = T{}, Link* prev = nullptr, Link* next = nullptr) : _prev(prev),
   _next(next), _element(std::move(el)){}
 
+  [[nodiscard]] static Link* bad_insert_static(Link* prev, T&& el);
+  [[nodiscard]] static Link* bad_insert_static(Link* prev, const T& el);
 
-
-  [[nodiscard]] static Link* insert_static(Link* prev, T&& el);
-  [[nodiscard]] static Link* insert_static(Link* prev, const T& el);
-  Link* bad_insert(Link* prev);
+  [[nodiscard]] static Link* good_insert_static(Link* prev, T&& el);
+  [[nodiscard]] static Link* good_insert_static(Link* prev, const T& el);
 
   void set_next(Link* next){_next = next;}
   void set_prev(Link* prev){_prev = prev;}
@@ -31,6 +31,11 @@ struct Link {
   Link* next() {return _next;}
 
 private:
+  Link* bad_insert(Link* prev);
+  Link* good_insert(Link* prev);
+
+
+
   Link* _prev ;
   Link* _next ;
   T _element;
@@ -196,36 +201,36 @@ template <typename T> typename List<T>::iterator List<T>::erase(iterator it) {
 }
 
 template <typename T>  List<T>::iterator List<T>::push_back(T && el) {
-  return Link<T>::insert_static(last->prev(),std::move(el));
+  return Link<T>::bad_insert_static(last->prev(),std::move(el));
 }
 
 template <typename T>
  List<T>::iterator List<T>::push_back(const T & el) {
-  return Link<T>::insert_static(last->prev(),el);
+  return Link<T>::bad_insert_static(last->prev(),el);
 }
 
 template <typename T> typename List<T>::iterator List<T>::push_front(T && el) {
-  return Link<T>::insert_static(first,
+  return Link<T>::bad_insert_static(first,
     std::move(el));
 }
 
 template <typename T>
 typename List<T>::iterator List<T>::push_front(const T & el) {
   T copy_el = el;
-  return Link<T>::insert_static(first,
+  return Link<T>::bad_insert_static(first,
     std::move(copy_el));
 }
 
 template <typename T>
 typename List<T>::iterator List<T>::insert(T && el, typename List<T>::iterator prev) {
-  return Link<T>::insert_static(prev.get_link(),
+  return Link<T>::bad_insert_static(prev.get_link(),
     std::move(el));
 }
 
 template <typename T>
 typename List<T>::iterator List<T>::insert(const T & el, typename List<T>::iterator prev) {
   T copy_el = el;
-  return Link<T>::insert_static(prev.get_link(),
+  return Link<T>::bad_insert_static(prev.get_link(),
     std::move(copy_el));
 }
 
@@ -263,14 +268,19 @@ template <typename T> List_v2<T>::~List_v2() {
 }
 
 template <typename T> void List_v2<T>::pop_back() {
+  if (begin() == end()) return;
+
   iterator it = begin();
-  for (;it.get_link()->next() != end(); ++it){}
+  for (;it.get_link()->next() != nullptr; ++it){}
 
   delete it.get_link()->erase();
 }
 
 template <typename T> void List_v2<T>::pop_front() {
+  if (begin() == end()) return;
+  auto new_begin = begin().get_link()->next();
   delete this->begin().get_link()->erase();
+  first = new_begin;
 }
 
 template <typename T> typename List_v2<T>::reference List_v2<T>::front() {
@@ -297,14 +307,14 @@ typename List_v2<T>::iterator List_v2<T>::erase(iterator iter) {
 template <typename T>
 typename List_v2<T>::iterator List_v2<T>::push_back(T && el) {
   if (begin() == end()) {
-    first = new Link<T>(el);
+    first = new Link<T>(std::move(el));
     return first;
   }
 
-  Link<T>* last_node = begin();
-  for (; last_node->next() != end(); last_node = last_node->next()) {}
+  Link<T>* last_node = begin().get_link();
+  for (; last_node->next() != nullptr; last_node = last_node->next()) {}
 
-  auto* new_node = new Link<T>(el,last_node);
+  auto* new_node = new Link<T>(std::move(el),last_node);
   last_node->set_next(new_node);
 
   return new_node;
@@ -324,12 +334,14 @@ typename List_v2<T>::iterator List_v2<T>::push_front(const T& el) {
 
 template <typename T>
 typename List_v2<T>::iterator List_v2<T>::insert(const T& el, iterator prev) {
-
+  T copy_el = el;
+  return Link<T>::good_insert_static(prev.get_link(),
+    std::move(copy_el));
 }
 
 template <typename T>
 typename List_v2<T>::iterator List_v2<T>::push_front(T && el) {
-  auto* new_el = new Link<T> (el,nullptr,first);
+  auto* new_el = new Link<T> (std::move(el),nullptr,first);
   first = new_el;
   return new_el;
 }
@@ -337,7 +349,7 @@ typename List_v2<T>::iterator List_v2<T>::push_front(T && el) {
 
 template <typename T>
 typename List_v2<T>::iterator List_v2<T>::insert(T && el, iterator prev) {
-  return Link<T>::insert_static(prev.get_link(),
+  return Link<T>::good_insert_static(prev.get_link(),
   std::move(el));
 }
 
@@ -352,18 +364,18 @@ template <typename T> typename List_v2<T>::iterator List_v2<T>::begin() const {
 }
 
 template <typename T> typename List_v2<T>::iterator List_v2<T>::end() const {
-  return {nullptr};
+  return nullptr;
 }
 
 template <typename T>
-[[nodiscard]] Link<T> *Link<T>::insert_static(Link *prev, T &&el) {
+[[nodiscard]] Link<T> *Link<T>::bad_insert_static(Link *prev, T &&el) {
   Link * result = new Link(std::move(el));
   result->bad_insert(prev);
   return result;
 }
 
 template <typename T>
-Link<T> *Link<T>::insert_static(Link *prev, const T &el) {
+Link<T> *Link<T>::bad_insert_static(Link *prev, const T &el) {
   T copy_el = el;
   Link * result = new Link(std::move(copy_el));
   result->bad_insert(prev);
@@ -371,9 +383,37 @@ Link<T> *Link<T>::insert_static(Link *prev, const T &el) {
 }
 
 template <typename T>
+Link<T> *Link<T>::good_insert_static(Link *prev, T &&el) {
+  T copy_el = el;
+  Link * result = new Link(std::move(copy_el));
+  result->good_insert(prev);
+  return result;
+}
+
+template <typename T>
+Link<T> *Link<T>::good_insert_static(Link *prev, const T &el) {
+  T copy_el = el;
+  Link * result = new Link(std::move(copy_el));
+  result->good_insert(prev);
+  return result;
+}
+
+template <typename T> Link<T> *Link<T>::good_insert(Link *prev) {
+  auto next = prev->next();
+
+  prev->set_next(this);
+  if (next) next->set_prev(this);
+
+  this->set_next(next);
+  this->set_prev(prev);
+
+  return this;
+}
+
+template <typename T>
 Link<T> *Link<T>::bad_insert(Link *prev) {
   auto next = prev->next();
-  if (!next) {
+  if (!next) {  /// TODO This point is critical and bad
     next = prev;
     prev = prev->prev();
   } // right side edge
@@ -386,16 +426,11 @@ Link<T> *Link<T>::bad_insert(Link *prev) {
 
 
 }
-/* auto temp = node->prev();
-node->set_prev(this);
-temp->set_next(this);
-this->set_next(node);
-this->set_prev(temp);
-return this;*/
+
 
 template <typename T> Link<T> * Link<T>::erase() {
-  this->next()->set_prev(this->prev());
-  this->prev()->set_next(this->next());
+  if (this->next()) this->next()->set_prev(this->prev());
+  if (this->prev()) this->prev()->set_next(this->next());
   this->set_next(nullptr);
   this->set_prev(nullptr);
   return this;
