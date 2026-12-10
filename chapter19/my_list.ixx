@@ -85,6 +85,7 @@ private:
   Link<T>* last;
 };
 
+/// this list as how one linked list implementation (in my opinion)
 template<typename T>
 struct List_v2 {
   using iterator = List<T>::iterator;

@@ -14,13 +14,7 @@ import chapter18;
 
 namespace ch19::document {
 
-Document::Document() : lines()  { //std::initializer_list{Line(1,'x')}),
-  (*lines.end()).push_back('x');
-  _end = std::make_unique<document_iterator>(
-      lines.end(),
-    (*lines.end()).begin()
-    );
-}
+Document::Document() = default;
 
 int Document::count_all_words() {
   int result = 0;
@@ -121,7 +115,7 @@ document_iterator Document::replace(document_iterator position,
 
       *old_line = ch18::vector::Vector<char>( {new_line_gen.begin(),p_new_line});
 
-      position.set_position(*old_line->begin());
+      position.set_position(0);
       return position;
 }
 
@@ -130,7 +124,7 @@ document_iterator Document::replace(document_iterator position,
 void Document::find_and_replace(const std::string& old_str, const std::string& new_str) {
   document_iterator found_result = find(old_str);
 
-  if (found_result == *_end) return;
+  if (found_result == end()) return;
 
   auto res_replace = replace(found_result,old_str,new_str);
 
@@ -190,10 +184,10 @@ bool match(document_iterator& start, const document_iterator _end, const std::st
 document_iterator Document::find(const std::string& lhs) { // TODO must see for refactor
   if (lhs.empty()) return end();
   char first = lhs.front();
-  document_iterator it = std::find(begin(),*_end,first);
+  document_iterator it = std::find(begin(),end(),first);
 
-  for (;it != *_end && !match(it,*_end,lhs);
-    it = std::find(it,*_end,first)) {
+  for (;it != end() && !match(it, end(), lhs);
+    it = std::find(it,end(),first)) {
 
   }
 
@@ -203,21 +197,22 @@ document_iterator Document::find(const std::string& lhs) { // TODO must see for 
 
 document_iterator Document::begin() {
   auto bb = lines.begin();
-  return {bb, bb.operator*().begin()};
+  return {bb, 0};
 }
 
 document_iterator Document::end() {
   auto ee = lines.end();
-  return {ee,(*ee).begin()};
+  return {ee,0};
 }
 document_iterator Document::begin() const {
   auto bb = lines.begin();
-  return {bb, bb.operator*().begin()};
+  return {bb, 0};
 }
 
 document_iterator Document::back() const {
-  return *_end - 1;
+  //return end() - 1;
 }
+document_iterator Document::end() const {return {lines.end(),0};}
 
 bool document_iterator::operator==(const document_iterator &i) const {
   return i.local_line_iterator == local_line_iterator && i.pos == pos;
@@ -232,17 +227,18 @@ list::List<Line>::iterator document_iterator::get_line_iterator() const  {
 }
 document_iterator& document_iterator::next_line() {
   ++local_line_iterator;
-  pos = local_line_iterator.operator*().begin();
+  pos = 0;
 
   return *this;
 }
 
 document_iterator &document_iterator::operator++() {
-  if (++pos; pos == local_line_iterator.operator*().end()) {
+  if (++pos; pos >= local_line_iterator.operator*().size()) {
     do {
+      // if (local_line_iterator.get_link()->next());
       ++local_line_iterator;
-      pos = local_line_iterator.operator*().begin();
-    } while ((*local_line_iterator).size() == 0);
+      pos = 0;
+    } while ((*local_line_iterator).size() == 0); // skip "" lines (vector sz != cap)
   }
 
   return *this;
@@ -250,10 +246,9 @@ document_iterator &document_iterator::operator++() {
 }
 
 document_iterator &document_iterator::operator--() {
-  if (pos-- == (*local_line_iterator).begin()){ // TODO must tested
+  if (pos-- == 0){ // TODO must tested
     --local_line_iterator;
-    pos = (*local_line_iterator)
-          .end() - 1;
+    pos = (*local_line_iterator).size() - 1;
   }
 
   return *this;

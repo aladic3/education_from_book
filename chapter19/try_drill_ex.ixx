@@ -228,17 +228,18 @@ struct document_iterator {
   using reference = Line::reference;
   using pointer = Line::pointer;
   using iterator_category = std::forward_iterator_tag;
+  using position_number = unsigned char; // 0 .. size()
 
-  document_iterator( list::List<Line>::iterator ll, char* pp): local_line_iterator(ll), pos(pp){}
+  document_iterator( list::List<Line>::iterator ll, position_number pp): local_line_iterator(ll), pos(pp){}
   document_iterator() = default;
 
 
   bool operator==(const document_iterator & i) const;
   bool operator!=(const document_iterator & i) const;
 
-  reference operator*() { return *pos;} // operator* and operator-> are
-  pointer operator->() { return pos;} // must return vice versa types
-  void set_position(reference pp) {pos = &pp;}
+  reference operator*() { return (*local_line_iterator)[pos];} // operator* and operator-> are
+  pointer operator->() { return &(*local_line_iterator)[pos];} // must return vice versa types
+  void set_position(position_number pp) {pos = pp;}
 
 
 
@@ -256,7 +257,8 @@ struct document_iterator {
 private:
 
   list::List<Line>::iterator local_line_iterator;
-  char* pos = nullptr;
+  position_number pos; // as int number (0 ... end() - 1)
+  //char* pos = nullptr;
 };
 
 
@@ -290,13 +292,13 @@ export struct Document {
   [[nodiscard]] document_iterator begin() const;
 
   [[nodiscard]] document_iterator back() const;
-  [[nodiscard]] document_iterator end() const { return *_end; }
+  [[nodiscard]] document_iterator end() const;
 
 
 private:
   Chapters _chapters;
-  list::List<Line> lines;
-  std::unique_ptr<document_iterator> _end;
+  list::List_v2<Line> lines;
+
 
   document_iterator replace(document_iterator, const std::string&, const std::string&);
   void delete_line(document_iterator line);
