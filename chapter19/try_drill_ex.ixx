@@ -228,7 +228,7 @@ struct document_iterator {
   using reference = Line::reference;
   using pointer = Line::pointer;
   using iterator_category = std::forward_iterator_tag;
-  using position_number = unsigned char; // 0 .. size()
+  using position_number = int; // 0 .. size()
 
   document_iterator( list::List<Line>::iterator ll, position_number pp): local_line_iterator(ll), pos(pp){}
   document_iterator() = default;
@@ -257,7 +257,7 @@ struct document_iterator {
 private:
 
   list::List<Line>::iterator local_line_iterator;
-  position_number pos; // as int number (0 ... end() - 1)
+  position_number pos = 0; // as int number (0 ... end() - 1)
   //char* pos = nullptr;
 };
 
@@ -297,7 +297,7 @@ export struct Document {
 
 private:
   Chapters _chapters;
-  list::List_v2<Line> lines;
+  list::List_v2<Line> lines {ch18::vector::Vector<char>{}};
 
 
   document_iterator replace(document_iterator, const std::string&, const std::string&);

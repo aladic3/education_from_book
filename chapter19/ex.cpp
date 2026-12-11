@@ -168,7 +168,7 @@ void ex10() {
   std::cout << "Count all words: " << document.count_all_words() << '\n';
   std::cout << "Count alpha words: " << document.count_alfa_words() << '\n';
   std::cout << "Count user-def whitespace words: "
-  << document.count_custom_whitespace_words({'\n',' ', '\t', 'i'});
+  << document.count_custom_whitespace_words({'\n',' '}); //, '\t', 'i'});
 }
 
 void ex9() {

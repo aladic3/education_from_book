@@ -105,6 +105,8 @@ struct List_v2 {
 
   reference front();
   reference back();
+  reference front() const;
+  iterator back() const;
 
   iterator erase(iterator);
 
@@ -290,9 +292,21 @@ template <typename T> typename List_v2<T>::reference List_v2<T>::front() {
 
 template <typename T> typename List_v2<T>::reference List_v2<T>::back() {
   iterator it = begin();
-  for (;it.get_link()->next() != end(); ++it){}
+  for (;it.get_link()->next() != end().get_link(); ++it){}
 
   return  *it;
+}
+
+template <typename T>
+typename List_v2<T>::reference List_v2<T>::front() const {
+  return begin().operator*();
+}
+
+template <typename T> typename List_v2<T>::iterator List_v2<T>::back() const {
+  iterator it = begin();
+  for (;it.get_link()->next() != end().get_link(); ++it){}
+
+  return  it;
 }
 
 template <typename T>

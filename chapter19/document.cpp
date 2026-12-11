@@ -210,7 +210,8 @@ document_iterator Document::begin() const {
 }
 
 document_iterator Document::back() const {
-  //return end() - 1;
+  auto ln = lines.back();
+  return {ln,ln.operator*().size()-1};
 }
 document_iterator Document::end() const {return {lines.end(),0};}
 
@@ -233,12 +234,12 @@ document_iterator& document_iterator::next_line() {
 }
 
 document_iterator &document_iterator::operator++() {
-  if (++pos; pos >= local_line_iterator.operator*().size()) {
+  if (++pos;  pos >= local_line_iterator.operator*().size()) {
     do {
       // if (local_line_iterator.get_link()->next());
       ++local_line_iterator;
       pos = 0;
-    } while ((*local_line_iterator).size() == 0); // skip "" lines (vector sz != cap)
+    } while (local_line_iterator.get_link() && (*local_line_iterator).size() == 0); // skip "" lines (vector sz != cap)
   }
 
   return *this;
@@ -246,7 +247,7 @@ document_iterator &document_iterator::operator++() {
 }
 
 document_iterator &document_iterator::operator--() {
-  if (pos-- == 0){ // TODO must tested
+  if (pos-- < 0){ // TODO must tested
     --local_line_iterator;
     pos = (*local_line_iterator).size() - 1;
   }
