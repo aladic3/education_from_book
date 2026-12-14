@@ -41,9 +41,67 @@ private:
   T _element;
 };
 
+template<typename T>
+struct SLink {
+  SLink(T&& el = T{},  SLink* next = nullptr) :
+  _next(next), _element(std::move(el)){}
+
+  [[nodiscard]] static SLink* insert_static(SLink* prev, T&& el);
+  [[nodiscard]] static SLink* insert_static(SLink* prev, const T& el);
+
+  void set_next(SLink* next){_next = next;}
+
+  SLink* erase(SLink* prev);
+  SLink* front_erase();
+
+  T& get_value(){return _element;}
+  const T& get_value() const {return _element;}
+
+  T& element(){return _element;}
+  SLink* next() {return _next;}
+
+private:
+  SLink* insert(SLink* prev);
+
+  SLink* _next ;
+  T _element;
+};
+
+template <typename T>
+struct SList {
+  struct iterator;
+
+  SList();
+  SList(std::initializer_list<T> lst);
+  ~SList();
+
+  void pop_back();
+  void pop_front();
+
+  T& front();
+  T& back();
+
+  iterator erase(iterator);
+
+  iterator push_back(T&&);
+  iterator push_back(const T&);
+
+  iterator push_front(T&&);
+  iterator push_front(const T&);
+
+  iterator insert(T&&, iterator prev);
+  iterator insert(const T&, iterator prev);
 
 
+  iterator begin(); // begin != first
+  //iterator end();
 
+  iterator begin() const;
+  iterator end() const;
+
+private:
+  SLink<T>* first; // first and last are empty. for front/back
+};
 
 
 template<typename T>
@@ -128,6 +186,36 @@ struct List_v2 {
 
 private:
   Link<value_type>* first;
+};
+
+template<typename T>
+struct SList<T>::iterator  {
+  using value_type = T;
+  using difference_type = std::ptrdiff_t;
+  using reference = T&;
+  using pointer = T*;
+  using iterator_category = std::forward_iterator_tag;
+
+  iterator( SLink<value_type>* el): link(el){}
+  iterator() : link(nullptr){}
+
+
+  bool operator==(const iterator & i) const{return i.link == link;}
+  bool operator!=(const iterator & i) const {return i.link != link;}
+
+  reference operator*(){return link->get_value();}
+
+  const reference operator*() const {return link->get_value();}
+
+  iterator& operator++(){link = link->next(); return *this;}
+
+  iterator operator++(int a){auto old = link; link = link->next(); return old;}
+
+  iterator& operator+(int a){ for (int i = 0; i < a; ++ i) this->operator++(); return *this;}
+
+  SLink<value_type>* get_link() {return link;}
+private:
+  SLink<value_type>* link;
 };
 
 template<typename T>
@@ -399,8 +487,7 @@ Link<T> *Link<T>::bad_insert_static(Link *prev, const T &el) {
 
 template <typename T>
 Link<T> *Link<T>::good_insert_static(Link *prev, T &&el) {
-  T copy_el = el;
-  Link * result = new Link(std::move(copy_el));
+  Link * result = new Link(std::move(el));
   result->good_insert(prev);
   return result;
 }
@@ -423,6 +510,134 @@ template <typename T> Link<T> *Link<T>::good_insert(Link *prev) {
   this->set_prev(prev);
 
   return this;
+}
+
+template <typename T> SLink<T> *SLink<T>::insert_static(SLink *prev, T &&el) {
+  SLink * result = new SLink(std::move(el));
+  result->insert(prev);
+  return result;
+}
+
+template <typename T>
+SLink<T> *SLink<T>::insert_static(SLink *prev, const T &el) {
+  T copy_el = el;
+  SLink * result = new SLink(std::move(copy_el));
+  result->insert(prev);
+  return result;
+}
+
+template <typename T> SLink<T> *SLink<T>::erase(SLink* prev) {
+  prev->set_next(this->next());
+  this->set_next(nullptr);
+
+  return this;
+}
+template <typename T> SLink<T> *SLink<T>::front_erase() {
+  this->set_next(nullptr);
+  return this;
+}
+
+template <typename T> SLink<T> *SLink<T>::insert(SLink *prev) {
+  SLink* next = prev->next();
+  prev->set_next(this);
+  this->set_next(next);
+
+  return this;
+}
+
+
+template <typename T> SList<T>::SList() : first(nullptr){}
+
+template <typename T> SList<T>::SList(std::initializer_list<T> lst) : SList() {
+  for (const T& el : lst) {
+    push_back(el);
+  }
+}
+
+template <typename T> SList<T>::~SList() {
+  SLink<T>* temp = this->first;
+  for (SLink<T>* current = temp; current != nullptr; current = temp) {
+    temp = temp->next();
+    delete current;
+  }
+}
+
+template <typename T> void SList<T>::pop_back() {
+  if (begin() == end()) return;
+
+  iterator it = begin();
+  iterator prev = it;
+
+  for (;it.get_link()->next() != nullptr; prev = it++) {}
+
+  delete (it == prev ? it.get_link()->front_erase() : it.get_link()->erase(prev));
+}
+
+template <typename T> void SList<T>::pop_front() {
+  if (begin() == end()) return;
+  auto new_begin = begin().get_link()->next();
+  delete this->begin().get_link()->front_erase();
+  first = new_begin;
+}
+
+template <typename T> T &SList<T>::front() {}
+
+template <typename T> T &SList<T>::back() {}
+
+template <typename T> typename SList<T>::iterator SList<T>::erase(iterator el) {
+  iterator res = begin();
+  iterator prev = res;
+  for (; res != end(); prev = res++) {
+    if (res == el) break;
+  }
+
+  if (res == begin()) first = res.get_link()->next();
+
+  return res == end() ? res : res.get_link()->erase(prev.get_link());
+}
+
+template <typename T> typename SList<T>::iterator SList<T>::push_back(T && el) {
+  if (begin() == end()) {
+    first = new SLink<T>(std::move(el));
+    return first;
+  }
+
+  SLink<T>* last_node = begin().get_link();
+  for (; last_node->next() != nullptr; last_node = last_node->next()) {}
+
+  auto* new_node = new SLink<T>(std::move(el),nullptr);
+  last_node->set_next(new_node);
+
+  return new_node;
+
+}
+
+template <typename T>
+typename SList<T>::iterator SList<T>::push_back(const T & el) {
+   return  this->push_back(T{el});
+}
+
+template <typename T> typename SList<T>::iterator SList<T>::push_front(T &&) {}
+
+template <typename T>
+typename SList<T>::iterator SList<T>::push_front(const T &) {}
+
+template <typename T>
+typename SList<T>::iterator SList<T>::insert(T &&, iterator prev) {}
+
+template <typename T>
+typename SList<T>::iterator SList<T>::insert(const T &, iterator prev) {}
+
+template <typename T> typename SList<T>::iterator SList<T>::begin() {
+ return this->first;
+}
+
+template <typename T> typename SList<T>::iterator SList<T>::begin() const {
+  return this->first;
+}
+
+template <typename T> typename SList<T>::iterator SList<T>::end() const {
+  return nullptr;
 }
 
 template <typename T>
