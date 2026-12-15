@@ -3,6 +3,7 @@
 //
 module;
 #include <algorithm>
+#include <list>
 
 export module chapter19.list;
 
@@ -85,6 +86,8 @@ struct SList {
 
   iterator push_back(T&&);
   iterator push_back(const T&);
+  iterator at(int);
+  int size() const;
 
   iterator push_front(T&&);
   iterator push_front(const T&);
@@ -98,6 +101,7 @@ struct SList {
 
   iterator begin() const;
   iterator end() const;
+  SLink<T>* end();
 
 private:
   SLink<T>* first; // first and last are empty. for front/back
@@ -513,7 +517,7 @@ template <typename T> Link<T> *Link<T>::good_insert(Link *prev) {
 }
 
 template <typename T> SLink<T> *SLink<T>::insert_static(SLink *prev, T &&el) {
-  SLink * result = new SLink(std::move(el));
+  auto * result = new SLink(std::move(el));
   result->insert(prev);
   return result;
 }
@@ -521,7 +525,7 @@ template <typename T> SLink<T> *SLink<T>::insert_static(SLink *prev, T &&el) {
 template <typename T>
 SLink<T> *SLink<T>::insert_static(SLink *prev, const T &el) {
   T copy_el = el;
-  SLink * result = new SLink(std::move(copy_el));
+  auto * result = new SLink(std::move(copy_el));
   result->insert(prev);
   return result;
 }
@@ -580,9 +584,16 @@ template <typename T> void SList<T>::pop_front() {
   first = new_begin;
 }
 
-template <typename T> T &SList<T>::front() {}
+template <typename T> T &SList<T>::front() {
+  return first->element();
+}
 
-template <typename T> T &SList<T>::back() {}
+template <typename T> T & SList<T>::back() {
+  iterator it = begin();
+  for (;it.get_link()->next() != end().get_link(); ++it){}
+
+  return  it.get_link()->element();
+}
 
 template <typename T> typename SList<T>::iterator SList<T>::erase(iterator el) {
   iterator res = begin();
@@ -616,17 +627,42 @@ template <typename T>
 typename SList<T>::iterator SList<T>::push_back(const T & el) {
    return  this->push_back(T{el});
 }
+template <typename T> typename SList<T>::iterator SList<T>::at(int n) {
+  iterator it = begin();
+  for (int i = 0; i < n && it.get_link()->next() != end(); ++i) {
+    ++it;
+  }
+  return it;
+}
+template <typename T> int SList<T>::size() const {
+  int sz = 0;
+  for (const auto& el : *this) {
+    ++sz;
+  }
 
-template <typename T> typename SList<T>::iterator SList<T>::push_front(T &&) {}
+  return sz;
+}
+
+template <typename T> typename SList<T>::iterator SList<T>::push_front(T && el) {
+  auto* new_el = new SLink<T> (std::move(el),first);
+  first = new_el;
+  return new_el;
+}
 
 template <typename T>
-typename SList<T>::iterator SList<T>::push_front(const T &) {}
+typename SList<T>::iterator SList<T>::push_front(const T & el) {
+  return push_front(T{el});
+}
 
 template <typename T>
-typename SList<T>::iterator SList<T>::insert(T &&, iterator prev) {}
+typename SList<T>::iterator SList<T>::insert(T && el, iterator prev) {
+  return SLink<T>::insert_static(prev.get_link(), std::move(el));
+}
 
 template <typename T>
-typename SList<T>::iterator SList<T>::insert(const T &, iterator prev) {}
+typename SList<T>::iterator SList<T>::insert(const T & el, iterator prev) {
+  return SLink<T>::insert_static(prev.get_link(),el);
+}
 
 template <typename T> typename SList<T>::iterator SList<T>::begin() {
  return this->first;
@@ -637,6 +673,9 @@ template <typename T> typename SList<T>::iterator SList<T>::begin() const {
 }
 
 template <typename T> typename SList<T>::iterator SList<T>::end() const {
+  return nullptr;
+}
+template <typename T> SLink<T> *SList<T>::end() {
   return nullptr;
 }
 

@@ -120,11 +120,17 @@ std::vector<double> get_sorted_increasing(std::vector<double> vec) {
 }
 
 void ex14() {
-  list::SList<int> lst {1, 2, 3};
+  list::SList<int> lst2;
+  lst2.front();
+  list::SList<int> lst {1, 2, 3,44,55,66};
 
   delete lst.erase(lst.begin().get_link()->next()).get_link();
   delete lst.erase(lst.begin()).get_link();
   delete lst.erase(lst.begin()).get_link();
+  std::cout << lst.size() << std::endl;
+  std::cout << lst2.size() << std::endl;
+
+  std::cout << lst.at(0).operator*();
 
 }
 
