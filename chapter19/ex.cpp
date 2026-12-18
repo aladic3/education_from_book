@@ -121,6 +121,9 @@ std::vector<double> get_sorted_increasing(std::vector<double> vec) {
 
 void ex15() {
   ch18::vector::PVector<int> vec {1, 2, 3, 4, 5};
+  vec.reserve(10);
+  vec.push_back(10);
+  vec.resize(8,111);
 
 }
 

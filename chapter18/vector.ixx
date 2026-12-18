@@ -186,7 +186,7 @@ protected:
   T *elem = nullptr;
 };
 
-template <typename T, typename A = simple_allocator<T>,
+template <typename T,
   typename PA = simple_allocator<T*>>
 // template <typename T, typename A = allocator<T>>
 struct PVector {
@@ -204,15 +204,15 @@ struct PVector {
 
   /*
    *PVector(int sz, T def = T{});
-   *  PVector(std::span<T>&& sp);
+   *PVector(std::span<T>&& sp);
    *PVector();
    *PVector &operator=(const PVector &v);
-  PVector &operator=(PVector &&v) noexcept;
+    PVector &operator=(PVector &&v) noexcept;
     PVector(const PVector &v);
-  PVector(PVector &&v) noexcept;
+    PVector(PVector &&v) noexcept;
     void reverse();
-     void insert(T* left_pos,const T &new_el);
-       void push_back(const T &new_el);
+    void insert(T* left_pos,const T &new_el);
+    void push_back(const T &new_el);
   */
 
   void reserve(int new_alloc);
@@ -232,7 +232,6 @@ struct PVector {
   reference back() const {return elem + sz - 1;}
 
 protected:
-  A allocator;
   PA p_allocator;
   int sz = 0;
   int cap = 0;
@@ -573,8 +572,8 @@ const T &Vector<T, A>::operator[](int i) const {
   return elem[i];
 }
 
-template <typename T, typename A, typename PA>
-PVector<T, A, PA>::PVector(std::initializer_list<T> lst)   : sz(static_cast<int>(lst.size())),
+template <typename T, typename PA>
+PVector<T, PA>::PVector(std::initializer_list<T> lst)   : sz(static_cast<int>(lst.size())),
 cap(sz), elem(p_allocator.allocate(cap)) {
 
   int i = 0;
@@ -586,20 +585,56 @@ cap(sz), elem(p_allocator.allocate(cap)) {
   }
 }
 
-template <typename T, typename A, typename PA> PVector<T, A, PA>::~PVector() {}
-template <typename T, typename A, typename PA>
-void PVector<T, A, PA>::reserve(int new_alloc) {}
-template <typename T, typename A, typename PA>
-void PVector<T, A, PA>::resize(int new_size, T def) {}
-template <typename T, typename A, typename PA>
-void PVector<T, A, PA>::push_back(T &&new_el) {}
-template <typename T, typename A, typename PA>
-void PVector<T, A, PA>::insert(T *left_pos, T &&new_el) {}
-template <typename T, typename A, typename PA>
-typename PVector<T, A, PA>::reference PVector<T, A, PA>::operator[](int i) {}
-template <typename T, typename A, typename PA>
-typename PVector<T, A, PA>::reference
-PVector<T, A, PA>::operator[](int i) const {}
+template <typename T, typename PA> PVector<T, PA>::~PVector() {
+  for (int i = 0; i < sz; ++i) {
+    delete elem[i];
+    elem[i] = nullptr;
+  }
+  p_allocator.deallocate_and_destroy(elem,sz);
+  elem = nullptr;
+}
+
+template <typename T, typename PA>
+void PVector<T, PA>::reserve(int new_alloc) {
+  if (new_alloc <= cap)
+    return;
+
+  iterator new_array = p_allocator.allocate(new_alloc);
+
+  std::uninitialized_move(elem, elem + sz, new_array);
+
+
+  p_allocator.deallocate_and_destroy(elem, sz);
+
+  elem = new_array;
+  cap = new_alloc;
+}
+
+
+template <typename T, typename PA>
+void PVector<T, PA>::resize(int new_size, T def) {
+  reserve(new_size);
+
+  for (int i = sz; i < new_size; ++i)
+    std::construct_at(elem + i, new T {def});
+
+  sz = new_size;
+}
+
+template <typename T, typename PA> void PVector<T, PA>::push_back(T &&new_el) {
+  if (sz == cap)
+    reserve(cap == 0 ? 1 : sz * 2);
+
+  *(elem + sz) = new T {std::move(new_el)};
+  ++sz;
+}
+
+template <typename T, typename PA>
+void PVector<T, PA>::insert(T *left_pos, T &&new_el) {}
+template <typename T, typename PA>
+typename PVector<T, PA>::reference PVector<T, PA>::operator[](int i) {}
+template <typename T, typename PA>
+typename PVector<T, PA>::reference PVector<T, PA>::operator[](int i) const {}
 
 template <typename T, typename A> Vector<T, A>::Vector(int s, T def) {
   if (s < 0)
