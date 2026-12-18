@@ -186,6 +186,59 @@ protected:
   T *elem = nullptr;
 };
 
+template <typename T, typename A = simple_allocator<T>,
+  typename PA = simple_allocator<T*>>
+// template <typename T, typename A = allocator<T>>
+struct PVector {
+  using iterator = T**;
+  using value_type = T*;
+  using difference_type = std::ptrdiff_t;
+  using reference = T*&;
+  using pointer = T**;
+  using iterator_category = std::forward_iterator_tag;
+
+
+  PVector() = delete;
+  PVector(std::initializer_list<T> lst);
+  ~PVector();
+
+  /*
+   *PVector(int sz, T def = T{});
+   *  PVector(std::span<T>&& sp);
+   *PVector();
+   *PVector &operator=(const PVector &v);
+  PVector &operator=(PVector &&v) noexcept;
+    PVector(const PVector &v);
+  PVector(PVector &&v) noexcept;
+    void reverse();
+     void insert(T* left_pos,const T &new_el);
+       void push_back(const T &new_el);
+  */
+
+  void reserve(int new_alloc);
+  void resize(int new_size, T def = T{});
+
+  void push_back(T &&new_el);
+
+  void insert(T* left_pos, T &&new_el);
+
+  [[nodiscard]] int size() const { return sz; }
+
+  reference operator[](int i);
+  const reference operator[](int i) const;
+
+  [[nodiscard]] iterator begin() const { return elem; } // iteration support
+  [[nodiscard]] iterator end() const { return elem + sz; }
+  reference back() const {return elem + sz - 1;}
+
+protected:
+  A allocator;
+  PA p_allocator;
+  int sz = 0;
+  int cap = 0;
+  iterator elem = nullptr;
+};
+
 template <typename T, typename A = new_allocator<T>>
 void print_v(const Vector<T, A> &v, const std::string &intro = "");
 
@@ -519,6 +572,34 @@ const T &Vector<T, A>::operator[](int i) const {
 
   return elem[i];
 }
+
+template <typename T, typename A, typename PA>
+PVector<T, A, PA>::PVector(std::initializer_list<T> lst)   : sz(static_cast<int>(lst.size())),
+cap(sz), elem(p_allocator.allocate(cap)) {
+
+  int i = 0;
+
+  for (const T &val : lst) {
+    T* new_obj = new T{val};
+    std::construct_at(elem + i, new_obj);
+    ++i;
+  }
+}
+
+template <typename T, typename A, typename PA> PVector<T, A, PA>::~PVector() {}
+template <typename T, typename A, typename PA>
+void PVector<T, A, PA>::reserve(int new_alloc) {}
+template <typename T, typename A, typename PA>
+void PVector<T, A, PA>::resize(int new_size, T def) {}
+template <typename T, typename A, typename PA>
+void PVector<T, A, PA>::push_back(T &&new_el) {}
+template <typename T, typename A, typename PA>
+void PVector<T, A, PA>::insert(T *left_pos, T &&new_el) {}
+template <typename T, typename A, typename PA>
+typename PVector<T, A, PA>::reference PVector<T, A, PA>::operator[](int i) {}
+template <typename T, typename A, typename PA>
+typename PVector<T, A, PA>::reference
+PVector<T, A, PA>::operator[](int i) const {}
 
 template <typename T, typename A> Vector<T, A>::Vector(int s, T def) {
   if (s < 0)
