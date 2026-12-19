@@ -120,6 +120,12 @@ std::vector<double> get_sorted_increasing(std::vector<double> vec) {
 }
 
 void ex15() {
+  ch18::vector::Vector<std::string> s_vec {"1", "2", "3"};
+  s_vec.reserve(4);
+  s_vec.insert(&s_vec[1],std::string("insert1"));
+  s_vec.insert(&s_vec[1],std::string("insert2"));
+
+
   ch18::vector::PVector<int> vec {1, 2, 3, 4, 5};
   vec.reserve(10);
   vec.push_back(10);

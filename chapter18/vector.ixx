@@ -167,8 +167,8 @@ struct Vector {
   void resize(int new_size, T def = T{});
   void push_back(const T &new_el);
   void push_back(T &&new_el);
-  void insert(T* left_pos,const T &new_el);
-  void insert(T* left_pos, T &&new_el);
+  void insert(iterator left_pos,const T &new_el);
+  void insert(iterator left_pos, T &&new_el);
 
   [[nodiscard]] int size() const { return sz; }
 
@@ -559,10 +559,34 @@ template <typename T, typename A> void Vector<T, A>::push_back(T &&new_el) {
 }
 
 template <typename T, typename A>
-void Vector<T, A>::insert(T *left_pos, const T &new_el) {}
+void Vector<T, A>::insert(iterator left_pos, const T &new_el) {
+  iterator temp = elem;
+  const int right_sz = (elem + sz) - left_pos;
+  const int left_sz = sz - right_sz;
+  if (sz == cap) {
+    temp = allocator.allocate(sz == 0 ? 8 : cap * 2);
+    cap = cap * 2;
+    std::uninitialized_move(elem,elem+sz,temp);
+    allocator.deallocate_and_destroy(elem,sz);
+
+    elem = temp;
+  }
+
+  for (iterator it = (elem + sz) - 1 ; it > elem + left_sz; --it) {
+    //*(it+1) = *it;
+    *(it+1) = std::move(*it);
+  }
+
+
+  std::construct_at(elem + left_sz + 1,new_el);
+  ++sz;
+
+}
 
 template <typename T, typename A>
-void Vector<T, A>::insert(T *left_pos, T &&new_el) {}
+void Vector<T, A>::insert(iterator left_pos, T &&new_el) {
+  insert(left_pos,new_el);
+}
 
 template <typename T, typename A>
 const T &Vector<T, A>::operator[](int i) const {
