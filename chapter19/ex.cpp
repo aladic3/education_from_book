@@ -119,6 +119,15 @@ std::vector<double> get_sorted_increasing(std::vector<double> vec) {
   return vec;
 }
 
+void ex16() {
+  ch18::vector::OVector<int> vec {1, 2, 3, 4, 5};
+  auto e = vec[3];
+  vec.reserve(10);
+  vec.push_back(10);
+  vec.resize(8,111);
+  auto ee = vec[5];
+}
+
 void ex15() {
   ch18::vector::Vector<std::string> s_vec {"1", "2", "3"};
   s_vec.reserve(4);
@@ -130,7 +139,7 @@ void ex15() {
   vec.reserve(10);
   vec.push_back(10);
   vec.resize(8,111);
-
+  auto e = vec[5];
 }
 
 void ex14() {

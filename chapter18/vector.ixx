@@ -224,18 +224,57 @@ struct PVector {
 
   [[nodiscard]] int size() const { return sz; }
 
-  reference operator[](int i);
-  const reference operator[](int i) const;
+
 
   [[nodiscard]] iterator begin() const { return elem; } // iteration support
   [[nodiscard]] iterator end() const { return elem + sz; }
   reference back() const {return elem + sz - 1;}
 
-protected:
+  reference operator[](int i);
+  const reference operator[](int i) const;
+
+private:
   PA p_allocator;
   int sz = 0;
   int cap = 0;
   iterator elem = nullptr;
+};
+
+template <typename T, typename PA = simple_allocator<T*>>
+struct OVector {
+  using iterator = T**;
+  using value_type = T*;
+  using difference_type = std::ptrdiff_t;
+  using pointer = T**;
+  using iterator_category = std::forward_iterator_tag;
+  using reference = T*&;
+
+  OVector() = delete;
+  OVector(std::initializer_list<T> lst);
+  ~OVector();
+
+  void reserve(int new_alloc);
+  void resize(int new_size, T def = T{});
+
+  void push_back(T &&new_el);
+
+  void insert(T* left_pos, T &&new_el);
+
+  [[nodiscard]] int size() const { return p_vec->size(); }
+
+
+
+  [[nodiscard]] iterator begin() const { return p_vec->begin(); } // iteration support
+  [[nodiscard]] iterator end() const { return p_vec->end(); }
+  reference back() const {return p_vec->end();}
+
+  T& operator[](int i);
+  T& operator[](int i) const;
+
+
+private:
+  PVector<T,PA> * p_vec;
+
 };
 
 template <typename T, typename A = new_allocator<T>>
@@ -558,6 +597,7 @@ template <typename T, typename A> void Vector<T, A>::push_back(T &&new_el) {
   ++sz;
 }
 
+/// TODO need to refactor
 template <typename T, typename A>
 void Vector<T, A>::insert(iterator left_pos, const T &new_el) {
   iterator temp = elem;
@@ -655,10 +695,42 @@ template <typename T, typename PA> void PVector<T, PA>::push_back(T &&new_el) {
 
 template <typename T, typename PA>
 void PVector<T, PA>::insert(T *left_pos, T &&new_el) {}
+
 template <typename T, typename PA>
-typename PVector<T, PA>::reference PVector<T, PA>::operator[](int i) {}
+typename PVector<T, PA>::reference PVector<T, PA>::operator[](int i) {
+  return elem[i];
+}
 template <typename T, typename PA>
-typename PVector<T, PA>::reference PVector<T, PA>::operator[](int i) const {}
+typename PVector<T, PA>::reference PVector<T, PA>::operator[](int i) const {
+  return elem[i];
+}
+template <typename T, typename PA>
+OVector<T, PA>::OVector(std::initializer_list<T> lst) {
+  p_vec = new PVector<T,PA>(lst);
+}
+
+template <typename T, typename PA> OVector<T, PA>::~OVector() {
+  delete p_vec;
+  p_vec = nullptr;
+}
+
+template <typename T, typename PA>
+void OVector<T, PA>::reserve(int new_alloc) {
+  p_vec->reserve(new_alloc);
+}
+
+template <typename T, typename PA>
+void OVector<T, PA>::resize(int new_size, T def) {
+  p_vec->resize(new_size,def);
+}
+
+template <typename T, typename PA> void OVector<T, PA>::push_back(T &&new_el) {
+  p_vec->push_back(std::move(new_el));
+}
+template <typename T, typename PA>
+void OVector<T, PA>::insert(T *left_pos, T &&new_el) {
+  p_vec->insert(left_pos,new_el);
+}
 
 template <typename T, typename A> Vector<T, A>::Vector(int s, T def) {
   if (s < 0)
@@ -683,6 +755,15 @@ Vector<T, A> create_v(std::initializer_list<T> elements) {
   return Vector<T, A>(elements);
 }
 
+template <typename T, typename PA> T & OVector<T, PA>::operator[](int i) {
+ // return *PVector<T, PA>::operator[](i);
+  return *(p_vec->operator[](i));
+}
+template <typename T, typename PA>
+  T & OVector<T, PA>::operator[](int i) const {
+  // return *PVector<T, PA>::operator[](i);
+  return *(p_vec->operator[](i));
+}
 template <typename T, typename A>
 void print_v(const Vector<T, A> &v, const std::string &intro) {
   std::cout << intro;
