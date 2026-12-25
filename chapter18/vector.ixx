@@ -188,7 +188,6 @@ protected:
 
 template <typename T,
   typename PA = simple_allocator<T*>>
-// template <typename T, typename A = allocator<T>>
 struct PVector {
   using iterator = T**;
   using value_type = T*;
@@ -199,26 +198,16 @@ struct PVector {
 
 
   PVector() = delete;
+  PVector(int _cap): sz(0), cap(_cap), elem(p_allocator.allocate(cap)){}
+
   PVector(std::initializer_list<T> lst);
   ~PVector();
-
-  /*
-   *PVector(int sz, T def = T{});
-   *PVector(std::span<T>&& sp);
-   *PVector();
-   *PVector &operator=(const PVector &v);
-    PVector &operator=(PVector &&v) noexcept;
-    PVector(const PVector &v);
-    PVector(PVector &&v) noexcept;
-    void reverse();
-    void insert(T* left_pos,const T &new_el);
-    void push_back(const T &new_el);
-  */
 
   void reserve(int new_alloc);
   void resize(int new_size, T def = T{});
 
   void push_back(T &&new_el);
+  void push_back(T * existed_el);
 
   void insert(T* left_pos, T &&new_el);
 
@@ -240,6 +229,64 @@ private:
   iterator elem = nullptr;
 };
 
+template<typename T, typename PA = simple_allocator<T*>>
+struct PVector_null : PVector<T,PA> {
+  using iterator = T**;
+  using value_type = T*;
+  using difference_type = std::ptrdiff_t;
+  using reference = T*&;
+  using pointer = T**;
+  using iterator_category = std::forward_iterator_tag;
+
+  using PVector<T,PA>::PVector;
+
+  using PVector<T,PA>::begin;
+  using PVector<T,PA>::end;
+
+  void disable_deallocate(){ this->elem = nullptr;}
+};
+
+template <typename T, typename PA = simple_allocator<T*>>
+struct Ownership_vector {
+  using iterator = T**;
+  using value_type = T*;
+  using difference_type = std::ptrdiff_t;
+  using pointer = T**;
+  using iterator_category = std::forward_iterator_tag;
+  using reference = T*&;
+
+  Ownership_vector() = delete;
+  Ownership_vector(std::initializer_list<T> lst);
+  Ownership_vector(std::initializer_list<T*> lst);
+  ~Ownership_vector();
+
+  void reserve(int new_alloc);
+  void resize(int new_size, T def = T{});
+
+  void push_back(T &&new_el);
+  void push_back(T* existed_el, bool is_owner);
+
+  void insert(iterator left_pos, T &&new_el);
+
+  [[nodiscard]] int size() const { return p_vec->size(); }
+
+
+
+  [[nodiscard]] iterator begin() const { return p_vec->begin(); } // iteration support
+  [[nodiscard]] iterator end() const { return p_vec->end(); }
+  reference back() const {return p_vec->end();}
+
+  T* operator[](int i);
+  T* operator[](int i) const;
+
+
+private:
+  PVector_null<T,PA> * p_vec;
+  PVector<T,PA> * vec_to_deallocate;
+
+
+};
+
 template <typename T, typename PA = simple_allocator<T*>>
 struct OVector {
   using iterator = T**;
@@ -257,6 +304,7 @@ struct OVector {
   void resize(int new_size, T def = T{});
 
   void push_back(T &&new_el);
+  void push_back(T* existed_el);
 
   void insert(T* left_pos, T &&new_el);
 
@@ -649,6 +697,7 @@ cap(sz), elem(p_allocator.allocate(cap)) {
   }
 }
 
+
 template <typename T, typename PA> PVector<T, PA>::~PVector() {
   for (int i = 0; i < sz; ++i) {
     delete elem[i];
@@ -692,6 +741,14 @@ template <typename T, typename PA> void PVector<T, PA>::push_back(T &&new_el) {
   *(elem + sz) = new T {std::move(new_el)};
   ++sz;
 }
+template <typename T, typename PA>
+void PVector<T, PA>::push_back(T *existed_el) {
+  if (sz == cap)
+    reserve(cap == 0 ? 1 : sz * 2);
+
+  *(elem + sz) = existed_el;
+  ++sz;
+}
 
 template <typename T, typename PA>
 void PVector<T, PA>::insert(T *left_pos, T &&new_el) {}
@@ -704,6 +761,45 @@ template <typename T, typename PA>
 typename PVector<T, PA>::reference PVector<T, PA>::operator[](int i) const {
   return elem[i];
 }
+
+template <typename T, typename PA>
+Ownership_vector<T, PA>::Ownership_vector(std::initializer_list<T> lst) {
+  p_vec = new PVector_null<T,PA>(lst);
+  vec_to_deallocate = new PVector<T, PA>(lst.size()*2);
+
+  for (auto el : *p_vec) {
+      vec_to_deallocate->push_back(el);
+  }
+}
+
+template <typename T, typename PA>
+Ownership_vector<T, PA>::Ownership_vector(std::initializer_list<T *> lst) {}
+
+template <typename T, typename PA>
+void Ownership_vector<T, PA>::push_back(T &&new_el) {}
+template <typename T, typename PA>
+void Ownership_vector<T, PA>::push_back(T *existed_el, bool is_owner) {}
+template <typename T, typename PA>
+void Ownership_vector<T, PA>::insert(iterator left_pos, T &&new_el) {}
+
+template <typename T, typename PA>
+Ownership_vector<T, PA>::~Ownership_vector() {}
+template <typename T, typename PA>
+void Ownership_vector<T, PA>::reserve(int new_alloc) {}
+template <typename T, typename PA>
+void Ownership_vector<T, PA>::resize(int new_size, T def) {}
+
+
+template <typename T, typename PA>
+T* Ownership_vector<T, PA>::operator[](int i) {
+  return p_vec->operator[](i);
+}
+
+template <typename T, typename PA>
+T* Ownership_vector<T, PA>::operator[](int i) const {
+  return p_vec->operator[](i);
+}
+
 template <typename T, typename PA>
 OVector<T, PA>::OVector(std::initializer_list<T> lst) {
   p_vec = new PVector<T,PA>(lst);
@@ -727,6 +823,11 @@ void OVector<T, PA>::resize(int new_size, T def) {
 template <typename T, typename PA> void OVector<T, PA>::push_back(T &&new_el) {
   p_vec->push_back(std::move(new_el));
 }
+template <typename T, typename PA>
+void OVector<T, PA>::push_back(T *existed_el) {
+  p_vec->push_back(existed_el);
+}
+
 template <typename T, typename PA>
 void OVector<T, PA>::insert(T *left_pos, T &&new_el) {
   p_vec->insert(left_pos,new_el);

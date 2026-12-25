@@ -119,11 +119,16 @@ std::vector<double> get_sorted_increasing(std::vector<double> vec) {
   return vec;
 }
 
+void ex17() {
+  ch18::vector::Ownership_vector<int> vec {1,2,3,4,5};
+}
+
 void ex16() {
   ch18::vector::OVector<int> vec {1, 2, 3, 4, 5};
   auto e = vec[3];
   vec.reserve(10);
   vec.push_back(10);
+  vec.push_back(new int(133));
   vec.resize(8,111);
   auto ee = vec[5];
 }

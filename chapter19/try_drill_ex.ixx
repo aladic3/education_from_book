@@ -340,6 +340,7 @@ void ex13();
 void ex14();
 void ex15();
 void ex16();
+void ex17();
 
 
 std::vector<double> copy_lst_vec(const std::list<int>& lst);
