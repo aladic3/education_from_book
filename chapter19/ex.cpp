@@ -121,6 +121,11 @@ std::vector<double> get_sorted_increasing(std::vector<double> vec) {
 
 void ex17() {
   ch18::vector::Ownership_vector<int> vec {1,2,3,4,5};
+  int * a = new int(3);
+  int * b = new int(2);
+  int * c = new int(1);
+  ch18::vector::Ownership_vector<int> vec2 {a,b,c};
+  vec2.resize(10);
 }
 
 void ex16() {
